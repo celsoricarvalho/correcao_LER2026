@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Corretor de Prova — Levantamento de Requisitos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  /* ── PALETA SENAI-SP ── */
+  :root {
+    --red:    #e30613;
+    --dkred:  #9a1915;
+    --dkred2: #681413;
+    --gray:   #878787;
+    --ltgray: #f2f2f2;
+    --ltred:  #fce8e9;
+    --green:  #1e6b3c;
+    --ltgreen:#e8f5ee;
+    --yellow: #7b5c00;
+    --ltyel:  #fff8e1;
+    --orange: #8b3a00;
+    --ltoran: #fff0e0;
+    --black:  #1a1a1a;
+    --white:  #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, sans-serif;
+    background: #f5f5f5;
+    color: var(--black);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--red);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header-brand { color: white; }
+  .header-brand h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: .5px; }
+  .header-brand p  { font-size: .8rem; opacity: .85; margin-top: 2px; }
+  .header-sep { width: 1px; height: 40px; background: rgba(255,255,255,.35); margin: 0 8px; }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+
+  /* ── UPLOAD CARD ── */
+  .upload-card {
+    background: white;
+    border-radius: 10px;
+    border: 2px dashed #ccc;
+    padding: 48px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    position: relative;
+  }
+  .upload-card:hover, .upload-card.drag { border-color: var(--red); background: var(--ltred); }
+  .upload-card input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-icon { font-size: 3rem; margin-bottom: 12px; }
+  .upload-card h2 { font-size: 1.1rem; color: var(--dkred2); margin-bottom: 8px; }
+  .upload-card p  { font-size: .85rem; color: var(--gray); }
+  .upload-card .btn-upload {
+    display: inline-block; margin-top: 20px;
+    background: var(--red); color: white;
+    padding: 10px 28px; border-radius: 6px;
+    font-weight: 700; font-size: .9rem; pointer-events: none;
+  }
+
+  /* ── ALUNO FORM ── */
+  .aluno-form {
+    background: white; border-radius: 10px;
+    padding: 24px 28px; margin-top: 20px;
+    border-left: 5px solid var(--red);
+    display: none;
+  }
+  .aluno-form h3 { color: var(--dkred2); font-size: 1rem; margin-bottom: 16px; }
+  .form-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .form-group { flex: 1; min-width: 180px; }
+  .form-group label { font-size: .78rem; color: var(--gray); font-weight: 700;
+    text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 4px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 9px 12px; border: 1.5px solid #ddd;
+    border-radius: 6px; font-size: .9rem; font-family: Arial, sans-serif;
+    transition: border-color .2s;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none; border-color: var(--red);
+  }
+
+  /* ── DISSERTATIVAS ── */
+  .disser-section {
+    background: white; border-radius: 10px;
+    padding: 24px 28px; margin-top: 20px;
+    border-left: 5px solid var(--dkred2);
+    display: none;
+  }
+  .disser-section h3 { color: var(--dkred2); font-size: 1rem; margin-bottom: 6px; }
+  .disser-section p  { font-size: .82rem; color: var(--gray); margin-bottom: 18px; }
+  .disser-grid { display: flex; flex-direction: column; gap: 14px; }
+  .disser-item { display: flex; gap: 14px; align-items: flex-start; }
+  .disser-num {
+    background: var(--dkred2); color: white;
+    border-radius: 50%; width: 30px; height: 30px; min-width: 30px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .82rem; margin-top: 4px;
+  }
+  .disser-inner { flex: 1; }
+  .disser-inner label { font-size: .78rem; color: var(--gray); font-weight: 700;
+    text-transform: uppercase; display: block; margin-bottom: 4px; }
+  .nivel-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nivel-btn {
+    padding: 6px 14px; border-radius: 20px; border: 2px solid #ddd;
+    font-size: .8rem; font-weight: 700; cursor: pointer;
+    background: white; transition: all .15s;
+  }
+  .nivel-btn:hover { opacity: .8; }
+  .nivel-btn.excelente { border-color: var(--green); }
+  .nivel-btn.bom       { border-color: #c9a227; }
+  .nivel-btn.regular   { border-color: var(--orange); }
+  .nivel-btn.insuf     { border-color: var(--dkred); }
+  .nivel-btn.zero      { border-color: var(--gray); }
+  .nivel-btn.sel.excelente { background: var(--ltgreen); color: var(--green); border-color: var(--green); }
+  .nivel-btn.sel.bom       { background: var(--ltyel);   color: var(--yellow); border-color: #c9a227; }
+  .nivel-btn.sel.regular   { background: var(--ltoran);  color: var(--orange); border-color: var(--orange); }
+  .nivel-btn.sel.insuf     { background: var(--ltred);   color: var(--dkred);  border-color: var(--dkred); }
+  .nivel-btn.sel.zero      { background: var(--ltgray);  color: var(--gray);   border-color: var(--gray); }
+
+  /* ── BTN CORRIGIR ── */
+  .btn-corrigir {
+    display: block; width: 100%; margin-top: 24px;
+    background: var(--red); color: white;
+    border: none; border-radius: 8px;
+    padding: 15px; font-size: 1rem; font-weight: 700;
+    cursor: pointer; font-family: Arial, sans-serif;
+    transition: background .2s;
+  }
+  .btn-corrigir:hover { background: var(--dkred2); }
+  .btn-corrigir:disabled { background: #ccc; cursor: not-allowed; }
+
+  /* ── LOADING ── */
+  .loading {
+    display: none; text-align: center;
+    padding: 32px; color: var(--gray); font-size: .9rem;
+  }
+  .spinner {
+    width: 36px; height: 36px; border: 4px solid #eee;
+    border-top-color: var(--red); border-radius: 50%;
+    animation: spin .7s linear infinite; margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── RESULTADO ── */
+  #resultado { display: none; margin-top: 28px; }
+
+  .res-header {
+    background: var(--red); color: white;
+    border-radius: 10px 10px 0 0;
+    padding: 24px 28px;
+  }
+  .res-header h2 { font-size: 1.3rem; margin-bottom: 4px; }
+  .res-header p  { font-size: .85rem; opacity: .85; }
+
+  .res-score-bar {
+    background: var(--dkred2);
+    padding: 20px 28px;
+    display: flex; gap: 24px; align-items: center; flex-wrap: wrap;
+  }
+  .score-block { text-align: center; }
+  .score-block .val { font-size: 2rem; font-weight: 700; color: white; line-height: 1; }
+  .score-block .lbl { font-size: .72rem; color: rgba(255,255,255,.7);
+    text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
+  .score-sep { width: 1px; height: 48px; background: rgba(255,255,255,.25); }
+  .conceito-badge {
+    margin-left: auto; padding: 10px 22px; border-radius: 24px;
+    font-weight: 700; font-size: 1rem; border: 2px solid rgba(255,255,255,.5);
+    color: white;
+  }
+
+  .res-body { background: white; border-radius: 0 0 10px 10px; padding: 0; overflow: hidden; }
+
+  /* Seção objetivas */
+  .res-section-title {
+    padding: 16px 28px 10px;
+    font-size: .75rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .8px;
+    color: var(--gray); border-bottom: 1px solid #eee;
+  }
+
+  .obj-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0; border-bottom: 1px solid #eee;
+  }
+  .obj-item {
+    padding: 12px 16px; border-right: 1px solid #eee; border-bottom: 1px solid #eee;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .obj-num { font-weight: 700; font-size: .78rem; color: var(--gray); min-width: 26px; }
+  .obj-detail { flex: 1; }
+  .obj-resp { font-size: .82rem; }
+  .obj-pts  { font-size: .72rem; font-weight: 700; margin-top: 2px; }
+  .acertou  { color: var(--green); }
+  .errou    { color: var(--dkred); }
+  .naodet   { color: var(--orange); }
+  .tag {
+    display: inline-block; font-size: .7rem; font-weight: 700;
+    padding: 1px 7px; border-radius: 10px; margin-right: 4px;
+  }
+  .tag-ok  { background: var(--ltgreen); color: var(--green); }
+  .tag-err { background: var(--ltred);   color: var(--dkred); }
+  .tag-nd  { background: var(--ltyel);   color: var(--yellow); }
+
+  /* Seção dissertativas */
+  .dis-list { padding: 8px 0; }
+  .dis-item {
+    padding: 14px 28px; border-bottom: 1px solid #eee;
+    display: flex; gap: 16px; align-items: flex-start;
+  }
+  .dis-item:last-child { border-bottom: none; }
+  .dis-badge {
+    width: 34px; height: 34px; min-width: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .85rem; color: white; margin-top: 2px;
+  }
+  .dis-content { flex: 1; }
+  .dis-q  { font-size: .78rem; font-weight: 700; color: var(--gray);
+    text-transform: uppercase; margin-bottom: 4px; }
+  .dis-enunciado { font-size: .82rem; color: var(--black); margin-bottom: 6px; line-height: 1.4; }
+  .dis-nivel { font-size: .78rem; font-weight: 700; margin-bottom: 4px; }
+  .dis-coment { font-size: .8rem; color: var(--gray); line-height: 1.45; }
+  .dis-pts { font-size: .9rem; font-weight: 700; min-width: 48px; text-align: right; margin-top: 4px; }
+
+  /* Botão imprimir */
+  .btn-print {
+    display: block; width: 100%; margin-top: 16px;
+    background: white; color: var(--dkred2);
+    border: 2px solid var(--dkred2); border-radius: 8px;
+    padding: 13px; font-size: .95rem; font-weight: 700;
+    cursor: pointer; font-family: Arial, sans-serif;
+    transition: all .2s;
+  }
+  .btn-print:hover { background: var(--dkred2); color: white; }
+
+  /* ── STATUS msg ── */
+  .status-msg {
+    padding: 10px 16px; border-radius: 6px; margin-top: 12px;
+    font-size: .83rem; display: none;
+  }
+  .status-ok  { background: var(--ltgreen); color: var(--green); display: block; }
+  .status-warn{ background: var(--ltyel);   color: var(--yellow); display: block; }
+  .status-err { background: var(--ltred);   color: var(--dkred);  display: block; }
+
+  /* ── PRINT ── */
+  @media print {
+    body { background: white; }
+    .upload-card, .aluno-form, .disser-section, .btn-corrigir,
+    .btn-print, .loading, .header { display: none !important; }
+    #resultado { display: block !important; }
+    .res-header { background: #222 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .res-score-bar { background: #444 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-brand">
+    <h1>SENAI-SP</h1>
+    <p>Corretor de Prova — Levantamento de Requisitos</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- UPLOAD -->
+  <div class="upload-card" id="uploadCard">
+    <input type="file" id="fileInput" accept=".docx" onchange="handleFile(this)">
+    <div class="upload-icon">📄</div>
+    <h2>Selecione o Word preenchido pelo aluno</h2>
+    <p>Arraste o arquivo .docx aqui ou clique para selecionar</p>
+    <div class="btn-upload">Escolher arquivo .docx</div>
+  </div>
+  <div class="status-msg" id="statusMsg"></div>
+
+  <!-- DADOS DO ALUNO -->
+  <div class="aluno-form" id="alunoForm">
+    <h3>🎓 Dados do aluno</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nome do aluno</label>
+        <input type="text" id="nomeAluno" placeholder="Nome completo">
+      </div>
+      <div class="form-group" style="max-width:130px">
+        <label>Turma</label>
+        <input type="text" id="turmaAluno" placeholder="Ex: DS-01">
+      </div>
+      <div class="form-group" style="max-width:150px">
+        <label>Data</label>
+        <input type="date" id="dataProva">
+      </div>
+    </div>
+  </div>
+
+  <!-- DISSERTATIVAS -->
+  <div class="disser-section" id="disserSection">
+    <h3>✍️ Notas das questões dissertativas</h3>
+    <p>Selecione o nível de desempenho do aluno em cada questão (Excelente = 7 pts | Bom = 5 pts | Regular = 3 pts | Insuficiente = 1 pt | Não respondeu = 0 pt)</p>
+    <div class="disser-grid" id="disserGrid"></div>
+  </div>
+
+  <!-- BTN CORRIGIR -->
+  <button class="btn-corrigir" id="btnCorrigir" onclick="corrigir()" disabled>
+    ✅ Gerar resultado da prova
+  </button>
+
+  <!-- LOADING -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    Processando o arquivo...
+  </div>
+
+  <!-- RESULTADO -->
+  <div id="resultado"></div>
+  <button class="btn-print" id="btnPrint" style="display:none" onclick="window.print()">
+    🖨️ Imprimir / Salvar como PDF
+  </button>
+
+</div>
+
+<script>
+// ── GABARITO ──────────────────────────────────────────────────────────────────
+const GABARITO = {
+  1: { resp:'C', conteudo:'Técnica de briefing', comentario:'O briefing é a técnica de coleta inicial que reúne de forma estruturada as necessidades e expectativas do cliente. As demais alternativas descrevem atividades de outras fases (desenvolvimento, testes ou priorização).' },
+  2: { resp:'B', conteudo:'Requisitos não funcionais', comentario:'Requisito não funcional descreve COMO o sistema se comporta — aqui, desempenho sob carga. As alternativas A, C, D e E descrevem funcionalidades (o que o sistema faz), caracterizando requisitos funcionais.' },
+  3: { resp:'D', conteudo:'Papéis no Scrum — Product Owner', comentario:'O Product Owner representa os stakeholders e gerencia o backlog do produto. O Scrum Master (A/B) facilita e remove impedimentos. O Daily é diário com duração máxima de 15 minutos (E).' },
+  4: { resp:'A', conteudo:'Técnica de etnografia', comentario:'Etnografia é observação do usuário em ambiente real sem interferência, para capturar necessidades implícitas. As demais alternativas descrevem entrevistas (B), brainstorming (C), questionários (D) e análise documental (E).' },
+  5: { resp:'E', conteudo:'Validação de requisitos', comentario:'Validar requisitos significa verificar se eles refletem corretamente as necessidades dos stakeholders — completude, correção e consistência. Não se confunde com codificação (A), alocação (B), deduplicação (C) ou modelagem (D).' },
+  6: { resp:'B', conteudo:'Estrutura do Kanban', comentario:'O quadro Kanban é composto por colunas (estados do fluxo) e cartões (tarefas). A alternativa A descreve cerimônias do Scrum. C é estrutura de backlog ágil. D é diagrama de Gantt. E é característica do Scrum.' },
+  7: { resp:'C', conteudo:'Técnica de brainstorming', comentario:'Brainstorming estimula a geração livre e criativa de ideias em grupo, sem julgamentos iniciais. A etnografia é observação silenciosa (E). Análise documental não exige grupo criativo. Priorização técnica é outra etapa.' },
+  8: { resp:'D', conteudo:'Design Thinking — Empatia', comentario:'Na etapa de Empatia, o objetivo é compreender profundamente necessidades, comportamentos e sentimentos dos usuários. Prototipação é a etapa C. Ideação gera ideias sem restrições. Implementação é a etapa final.' },
+  9: { resp:'A', conteudo:'Restrições de projeto', comentario:'Restrições são condicionantes que limitam as opções de solução (prazo, orçamento, tecnologia, legislação) sem descrever funcionalidades. Não se confundem com RF (B), não são definidas só pelo dev (C), nem são atributos de qualidade (D).' },
+  10:{ resp:'E', conteudo:'Controle de versões da documentação', comentario:'O controle de versões garante rastreabilidade das mudanças — quem alterou, quando e por quê — e possibilita reverter se necessário. Não tem relação com execução de testes (A), reuniões (B) ou permissões de edição (D).' },
+  11:{ resp:'B', conteudo:'Perguntas abertas em entrevistas', comentario:'Perguntas abertas permitem respostas ricas e detalhadas, revelando contexto e necessidades implícitas. Perguntas fechadas (A/E) são mais rápidas e objetivas, indicadas para confirmar dados específicos.' },
+  12:{ resp:'C', conteudo:'Levantamento orientado a pontos de vista', comentario:'Esta técnica identifica e organiza os requisitos pelas diferentes perspectivas dos stakeholders, reconhecendo que cada grupo tem necessidades distintas que podem gerar conflitos a serem mediados.' },
+  13:{ resp:'A', conteudo:'Design Thinking — Prototipação', comentario:'Prototipação cria representações tangíveis de baixo custo (wireframes, mockups) para testar hipóteses antes do desenvolvimento completo. Não é lançamento do produto (B), documentação formal (C) ou análise de riscos (D).' },
+  14:{ resp:'D', conteudo:'Gestão de mudanças em requisitos', comentario:'Mudanças são frequentes e sem controle formal geram scope creep, inconsistências e retrabalho. Os requisitos não são imutáveis (A) e a gestão não elimina a documentação (C) — ao contrário, a requer.' },
+  15:{ resp:'E', conteudo:'Scrum — Sprint Review', comentario:'A Sprint Review apresenta o incremento concluído aos stakeholders e coleta feedback. Não se confunde com Sprint Planning (A — planejamento), remoção de impedimentos (B — papel do SM), Retrospectiva (C — melhoria interna) ou Daily (D).' },
+};
+
+// ── DISSERTATIVAS ─────────────────────────────────────────────────────────────
+const DISSERTATIVAS = [
+  { num:16, enunciado:'Diferença entre requisitos funcionais e não funcionais com exemplos em contexto industrial.', comentarios:{
+    excelente:'Define ambos os conceitos com precisão; apresenta dois exemplos funcionais e dois não funcionais adequados ao contexto de indústria metalúrgica, todos coerentes com as definições.',
+    bom:'Define os dois conceitos de forma satisfatória, com pequenas imprecisões; apresenta pelo menos três exemplos corretos.',
+    regular:'Define apenas um conceito corretamente ou apresenta confusão parcial; exemplos incompletos ou com inadequação ao contexto industrial.',
+    insuf:'Confunde requisito funcional com não funcional; exemplos ausentes, genéricos ou inadequados.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+  { num:17, enunciado:'Três fases do levantamento de requisitos: coleta, análise e registros.', comentarios:{
+    excelente:'Descreve com precisão as três fases na sequência correta; explica o que ocorre em cada etapa e justifica a importância da sequência com argumentos sólidos.',
+    bom:'Descreve as três fases corretamente, com menor profundidade em uma; justificativa da sequência presente porém pouco desenvolvida.',
+    regular:'Descreve apenas duas das três fases de forma aceitável; justificativa da sequência ausente ou superficial.',
+    insuf:'Descreve as fases de forma genérica ou confusa; sem diferença clara entre as etapas.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+  { num:18, enunciado:'Condução de entrevista com o gerente comercial: perguntas classificadas e justificadas.', comentarios:{
+    excelente:'Descreve condução estruturada; quatro ou mais perguntas com classificação correta (abertas/fechadas) e justificativas pertinentes para cada tipo.',
+    bom:'Quatro perguntas com classificação correta na maioria; justificativas presentes mas superficiais em uma ou duas.',
+    regular:'Apenas duas ou três perguntas; classificação incorreta em pelo menos uma; justificativas genéricas.',
+    insuf:'Perguntas inadequadas ao contexto ou sem classificação; ausência de justificativas.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+  { num:19, enunciado:'Comparação entre Scrum e Kanban: estrutura, cerimônias e contexto de aplicação.', comentarios:{
+    excelente:'Compara corretamente em pelo menos três aspectos; indica com justificativa o tipo de projeto adequado para cada metodologia.',
+    bom:'Compara dois aspectos corretamente; adequação de projetos indicada, mas com justificativa incompleta.',
+    regular:'Apresenta características de apenas uma metodologia ou compara só um aspecto; indicação de contexto superficial.',
+    insuf:'Confunde Scrum com Kanban; características incorretas ou muito genéricas; sem comparação.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+  { num:20, enunciado:'Cinco etapas do Design Thinking e sua contribuição para o levantamento de requisitos.', comentarios:{
+    excelente:'Descreve as cinco etapas com precisão conceitual; explica a contribuição de cada uma para o processo de levantamento de requisitos.',
+    bom:'Descreve as cinco etapas, com pequena imprecisão em uma; conexão com LR presente mas genérica.',
+    regular:'Descreve três ou quatro etapas; omite ou confunde uma; conexão com LR superficial.',
+    insuf:'Descreve menos de três etapas ou de forma incorreta; sem relação com levantamento de requisitos.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+  { num:21, enunciado:'Classificação de quatro itens como RF, RNF ou restrição com justificativa.', comentarios:{
+    excelente:'Classifica corretamente os quatro itens com justificativa precisa e específica, demonstrando domínio das definições.',
+    bom:'Classifica corretamente três dos quatro itens; justificativas presentes mas com uma imprecisão.',
+    regular:'Classifica corretamente dois itens; alguma confusão conceitual evidente; justificativas superficiais.',
+    insuf:'Classifica corretamente apenas um item ou nenhum; justificativas ausentes ou incoerentes.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+  { num:22, enunciado:'Rastreabilidade de requisitos: conceito, importância e exemplo prático.', comentarios:{
+    excelente:'Define rastreabilidade com precisão; explica pelo menos dois motivos de importância; fornece exemplo prático coerente e específico.',
+    bom:'Define rastreabilidade de forma adequada; importância tratada de forma genérica mas correta; exemplo pouco detalhado.',
+    regular:'Define rastreabilidade de forma parcial; apresenta apenas um motivo de importância; exemplo ausente ou inadequado.',
+    insuf:'Não demonstra compreensão do conceito; importância não justificada; sem exemplo.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+  { num:23, enunciado:'Regras de negócio: conceito, diferença de RF e dois exemplos no contexto de fornecedores.', comentarios:{
+    excelente:'Define regra de negócio com precisão; distingue claramente de RF; elabora dois exemplos pertinentes ao contexto de controle de fornecedores.',
+    bom:'Define corretamente; diferença do RF satisfatória; apresenta pelo menos um exemplo adequado ao contexto.',
+    regular:'Definição superficial; diferença do RF pouco clara; exemplos genéricos ou apenas um adequado.',
+    insuf:'Confunde regra de negócio com RF ou RNF; exemplos ausentes ou completamente inadequados.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+  { num:24, enunciado:'Gestão de mudanças: processo, riscos e três práticas em projeto ágil.', comentarios:{
+    excelente:'Descreve o processo de forma completa; apresenta pelo menos dois riscos concretos; propõe três práticas pertinentes ao contexto ágil.',
+    bom:'Descreve o processo satisfatoriamente; um risco apresentado; três práticas, sendo uma ou duas pouco detalhadas.',
+    regular:'Processo descrito de forma genérica; riscos superficiais; menos de três práticas ou inadequadas ao contexto ágil.',
+    insuf:'Não descreve o processo; riscos ausentes ou incorretos; práticas ausentes ou sem relação com gestão de mudanças.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+  { num:25, enunciado:'Mini-documento de requisitos: objetivo, 3 RF, 2 RNF, 1 restrição e 1 regra de negócio.', comentarios:{
+    excelente:'Apresenta os cinco itens com clareza, coerência contextual e distinção correta entre os tipos de requisito; linguagem técnica adequada.',
+    bom:'Apresenta os cinco itens com adequação na maioria; pequena confusão em um item ou um pouco desenvolvido.',
+    regular:'Apresenta três ou quatro itens; um ou dois com classificação incorreta ou conteúdo genérico.',
+    insuf:'Apresenta menos de três itens ou a maioria com classificação incorreta; conteúdo desconexo do contexto.',
+    zero:'Questão em branco ou completamente fora do tema proposto.'
+  }},
+];
+
+const PONTOS_NIVEL = { excelente:7, bom:5, regular:3, insuf:1, zero:0 };
+const COR_NIVEL = {
+  excelente: { bg:'#e8f5ee', fg:'#1e6b3c', label:'Excelente' },
+  bom:       { bg:'#fff8e1', fg:'#7b5c00', label:'Bom' },
+  regular:   { bg:'#fff0e0', fg:'#8b3a00', label:'Regular' },
+  insuf:     { bg:'#fce8e9', fg:'#9a1915', label:'Insuficiente' },
+  zero:      { bg:'#f2f2f2', fg:'#878787', label:'Não respondeu' },
+};
+
+// ── ESTADO ────────────────────────────────────────────────────────────────────
+let respostasAluno = {}; // { 1:'C', 2:'A', ... }
+let niveisDis = {};      // { 16:'excelente', 17:'bom', ... }
+let arquivoCarregado = false;
+
+// ── DRAG & DROP ───────────────────────────────────────────────────────────────
+const card = document.getElementById('uploadCard');
+card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('drag'); });
+card.addEventListener('dragleave', () => card.classList.remove('drag'));
+card.addEventListener('drop', e => {
+  e.preventDefault(); card.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f) processarArquivo(f);
+});
+
+// ── LER DOCX ─────────────────────────────────────────────────────────────────
+function handleFile(input) {
+  if (input.files[0]) processarArquivo(input.files[0]);
+}
+
+function processarArquivo(file) {
+  if (!file.name.endsWith('.docx')) {
+    mostrarStatus('O arquivo deve ser um .docx (Word). Por favor selecione o arquivo correto.', 'err');
+    return;
+  }
+  mostrarStatus('', '');
+  document.getElementById('loading').style.display = 'block';
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    mammoth.extractRawText({ arrayBuffer: e.target.result })
+      .then(result => {
+        document.getElementById('loading').style.display = 'none';
+        const texto = result.value;
+        extrairRespostas(texto);
+      })
+      .catch(err => {
+        document.getElementById('loading').style.display = 'none';
+        mostrarStatus('Erro ao ler o arquivo. Certifique-se que é um .docx válido.', 'err');
+      });
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function extrairRespostas(texto) {
+  respostasAluno = {};
+  const linhas = texto.split('\n').map(l => l.trim()).filter(Boolean);
+
+  // Estratégia: procurar padrões de marcação próximos das alternativas
+  // O aluno marca com X, ✓, ✗, ou coloca a letra entre parênteses marcados
+  // Exemplos: "(X A)", "X A", "(A) X", "✓ A", "[X] A"
+  // Também detecta se a alternativa selecionada tem conteúdo diferente das demais
+  //
+  // Abordagem principal: varrer o texto e para cada questão (1–15),
+  // identificar qual letra (A–E) aparece marcada próxima ao número da questão.
+
+  const texto_upper = texto.toUpperCase();
+
+  // Padrão 1: marcação explícita tipo "(X A)" ou "X (A)" ou "[X] A" etc.
+  // Padrão 2: linha que contém número da questão + letra marcada
+  // Padrão 3: detectar "X" próximo a uma letra de alternativa
+
+  for (let q = 1; q <= 15; q++) {
+    let resp = detectarResposta(texto, linhas, q);
+    if (resp) respostasAluno[q] = resp;
+  }
+
+  const detectadas = Object.keys(respostasAluno).length;
+  arquivoCarregado = true;
+
+  // Preencher data de hoje
+  const hoje = new Date().toISOString().split('T')[0];
+  document.getElementById('dataProva').value = hoje;
+
+  // Mostrar seções
+  document.getElementById('alunoForm').style.display = 'block';
+  document.getElementById('disserSection').style.display = 'block';
+  document.getElementById('btnCorrigir').disabled = false;
+
+  // Montar grid dissertativas
+  montarDissertativas();
+
+  if (detectadas === 15) {
+    mostrarStatus(`✅ Arquivo lido com sucesso! ${detectadas} respostas objetivas detectadas automaticamente.`, 'ok');
+  } else if (detectadas > 0) {
+    mostrarStatus(`⚠️ ${detectadas} de 15 respostas objetivas detectadas. As não identificadas serão marcadas como "não detectado". Revise se necessário.`, 'warn');
+  } else {
+    mostrarStatus('⚠️ Não foi possível detectar as respostas objetivas automaticamente. Isso pode acontecer se a formatação do arquivo foi muito alterada. As objetivas serão marcadas como não detectadas.', 'warn');
+  }
+}
+
+function detectarResposta(texto, linhas, q) {
+  // Tentativa 1: padrão "(X A)" ou "X A" explícito com número da questão próximo
+  // Busca em janela de texto ao redor do número da questão
+  const letras = ['A','B','C','D','E'];
+
+  // Regex: procura a questão (número isolado) e nas próximas linhas encontra X próximo a uma letra
+  const qStr = String(q);
+
+  // Encontrar índice da linha que começa com o número da questão
+  let qLineIdx = -1;
+  for (let i = 0; i < linhas.length; i++) {
+    const l = linhas[i];
+    if (/^(\d+)\.\s/.test(l)) {
+      const m = l.match(/^(\d+)\./);
+      if (m && parseInt(m[1]) === q) { qLineIdx = i; break; }
+    }
+    // sem ponto
+    if (new RegExp(`^${qStr}\\s+`).test(l) && parseInt(l) === q) {
+      qLineIdx = i; break;
+    }
+  }
+
+  if (qLineIdx === -1) return null;
+
+  // Janela: próximas 20 linhas após o número da questão
+  const janela = linhas.slice(qLineIdx, qLineIdx + 25).join('\n').toUpperCase();
+
+  // Padrão 1: (X A) ou (X B) etc — X dentro dos parênteses da alternativa
+  for (const l of letras) {
+    // (X L) ou (XL) ou ( X L )
+    if (new RegExp(`\\(\\s*[X✓✗☑]\\s*${l}\\s*\\)`).test(janela)) return l;
+    // (L) com X antes: X (A) ou X(A)
+    if (new RegExp(`[X✓✗☑]\\s*\\(\\s*${l}\\s*\\)`).test(janela)) return l;
+    // linha começando com X seguido da letra: "X A texto..."
+    if (new RegExp(`^[X✓✗☑]\\s+${l}\\s`,'m').test(janela)) return l;
+    // "( X ) A" ou "[X] A" 
+    if (new RegExp(`[\\(\\[]\\s*[X✓✗☑]\\s*[\\)\\]]\\s*${l}`).test(janela)) return l;
+  }
+
+  // Padrão 2: linha que é só a letra marcada de alguma forma
+  const linhasJanela = linhas.slice(qLineIdx, qLineIdx + 25);
+  for (const linha of linhasJanela) {
+    const lu = linha.toUpperCase().trim();
+    // linha que é exatamente "X" ou "(X)" seguido de letra — ou letra com marca
+    for (const l of letras) {
+      if (lu === `(X ${l})` || lu === `X ${l}` || lu === `[X] ${l}`) return l;
+      if (lu === `(${l}) X` || lu === `${l} X`) return l;
+      // alternativa marcada: a linha de alternativa começa com (L) e tem X no conteúdo
+      if (new RegExp(`^\\(\\s*${l}\\s*\\).*[X✓✗☑]`).test(lu)) return l;
+      if (new RegExp(`[X✓✗☑].*\\(\\s*${l}\\s*\\)`).test(lu)) return l;
+    }
+  }
+
+  return null;
+}
+
+// ── MONTAR DISSERTATIVAS ──────────────────────────────────────────────────────
+function montarDissertativas() {
+  const grid = document.getElementById('disserGrid');
+  grid.innerHTML = '';
+
+  DISSERTATIVAS.forEach(d => {
+    const item = document.createElement('div');
+    item.className = 'disser-item';
+    item.innerHTML = `
+      <div class="disser-num">Q${d.num}</div>
+      <div class="disser-inner">
+        <label>${d.enunciado}</label>
+        <div class="nivel-btns" id="btns-${d.num}">
+          ${['excelente','bom','regular','insuf','zero'].map(n =>
+            `<button class="nivel-btn ${n}" onclick="selecionarNivel(${d.num},'${n}',this)">
+              ${COR_NIVEL[n].label} (${PONTOS_NIVEL[n]} pts)
+            </button>`
+          ).join('')}
+        </div>
+      </div>`;
+    grid.appendChild(item);
+  });
+}
+
+function selecionarNivel(num, nivel, btn) {
+  // Desselecionar todos os botões daquela questão
+  document.querySelectorAll(`#btns-${num} .nivel-btn`).forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  niveisDis[num] = nivel;
+}
+
+// ── CORRIGIR ──────────────────────────────────────────────────────────────────
+function corrigir() {
+  // Verificar se todas as dissertativas foram avaliadas
+  const faltando = DISSERTATIVAS.filter(d => !niveisDis[d.num]);
+  if (faltando.length > 0) {
+    mostrarStatus(`⚠️ Selecione o nível das questões: ${faltando.map(d=>'Q'+d.num).join(', ')}`, 'warn');
+    return;
+  }
+
+  // Calcular objetivas
+  let ptObj = 0;
+  const resultObj = [];
+  for (let q = 1; q <= 15; q++) {
+    const gabarito = GABARITO[q];
+    const resp = respostasAluno[q] || null;
+    const acertou = resp === gabarito.resp;
+    const pts = resp ? (acertou ? 2 : 0) : 0;
+    ptObj += pts;
+    resultObj.push({ q, resp, gabarito: gabarito.resp, acertou, naoDetectado: !resp, pts,
+      conteudo: gabarito.conteudo, comentario: gabarito.comentario });
+  }
+
+  // Calcular dissertativas
+  let ptDis = 0;
+  const resultDis = [];
+  DISSERTATIVAS.forEach(d => {
+    const nivel = niveisDis[d.num];
+    const pts = PONTOS_NIVEL[nivel];
+    ptDis += pts;
+    resultDis.push({ ...d, nivel, pts });
+  });
+
+  const total = ptObj + ptDis;
+  const nome = document.getElementById('nomeAluno').value || '—';
+  const turma = document.getElementById('turmaAluno').value || '—';
+  const data = document.getElementById('dataProva').value
+    ? new Date(document.getElementById('dataProva').value + 'T12:00:00').toLocaleDateString('pt-BR')
+    : '—';
+
+  let conceito, corConceito;
+  if (total >= 90)      { conceito = 'Excelente'; corConceito = '#1e6b3c'; }
+  else if (total >= 75) { conceito = 'Bom';       corConceito = '#7b5c00'; }
+  else if (total >= 60) { conceito = 'Regular';   corConceito = '#8b3a00'; }
+  else if (total >= 50) { conceito = 'Aprovado (mínimo)'; corConceito = '#7b5c00'; }
+  else                  { conceito = 'Insuficiente'; corConceito = '#9a1915'; }
+
+  // Acertos objetivas
+  const acertos = resultObj.filter(r => r.acertou).length;
+  const naoDetectados = resultObj.filter(r => r.naoDetectado).length;
+
+  // ── HTML DO RESULTADO ──
+  const html = `
+    <div class="res-header">
+      <h2>📋 Resultado da Avaliação</h2>
+      <p>Levantamento de Requisitos — Técnico em Desenvolvimento de Sistemas — SENAI-SP</p>
+    </div>
+
+    <div class="res-score-bar">
+      <div class="score-block">
+        <div class="val">${nome}</div>
+        <div class="lbl">Aluno(a)</div>
+      </div>
+      <div class="score-sep"></div>
+      <div class="score-block">
+        <div class="val">${turma}</div>
+        <div class="lbl">Turma</div>
+      </div>
+      <div class="score-sep"></div>
+      <div class="score-block">
+        <div class="val">${data}</div>
+        <div class="lbl">Data</div>
+      </div>
+      <div class="score-sep"></div>
+      <div class="score-block">
+        <div class="val">${ptObj}</div>
+        <div class="lbl">Objetivas /30</div>
+      </div>
+      <div class="score-sep"></div>
+      <div class="score-block">
+        <div class="val">${ptDis}</div>
+        <div class="lbl">Dissertativas /70</div>
+      </div>
+      <div class="score-sep"></div>
+      <div class="score-block">
+        <div class="val" style="font-size:2.4rem">${total}</div>
+        <div class="lbl">Total /100</div>
+      </div>
+      <div class="conceito-badge" style="background:${corConceito};border-color:${corConceito}">
+        ${conceito}
+      </div>
+    </div>
+
+    <div class="res-body">
+
+      <!-- OBJETIVAS -->
+      <div class="res-section-title">
+        Parte 1 — Questões Objetivas &nbsp;·&nbsp;
+        ${acertos} acerto${acertos!==1?'s':''} de 15
+        ${naoDetectados > 0 ? `&nbsp;·&nbsp; <span style="color:var(--orange)">${naoDetectados} não detectada${naoDetectados!==1?'s':''}</span>` : ''}
+        &nbsp;·&nbsp; ${ptObj} pontos
+      </div>
+
+      <div class="obj-grid">
+        ${resultObj.map(r => `
+          <div class="obj-item">
+            <div class="obj-num">Q${r.q}</div>
+            <div class="obj-detail">
+              <div class="obj-resp ${r.naoDetectado ? 'naodet' : r.acertou ? 'acertou' : 'errou'}">
+                ${r.naoDetectado
+                  ? `<span class="tag tag-nd">?</span> Não detectado`
+                  : r.acertou
+                    ? `<span class="tag tag-ok">✓</span> Resposta: <strong>${r.resp}</strong>`
+                    : `<span class="tag tag-err">✗</span> Marcou <strong>${r.resp}</strong> · Correto: <strong>${r.gabarito}</strong>`
+                }
+              </div>
+              <div class="obj-pts ${r.acertou ? 'acertou' : r.naoDetectado ? 'naodet' : 'errou'}">
+                ${r.naoDetectado ? '— pts' : r.acertou ? '+2 pts' : '0 pts'} &nbsp;·&nbsp; ${r.conteudo}
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- DISSERTATIVAS -->
+      <div class="res-section-title" style="margin-top:4px">
+        Parte 2 — Questões Dissertativas &nbsp;·&nbsp; ${ptDis} pontos de 70
+      </div>
+
+      <div class="dis-list">
+        ${resultDis.map(r => {
+          const c = COR_NIVEL[r.nivel];
+          return `
+          <div class="dis-item">
+            <div class="dis-badge" style="background:${c.fg}">${r.num}</div>
+            <div class="dis-content">
+              <div class="dis-q">Questão ${r.num}</div>
+              <div class="dis-enunciado">${r.enunciado}</div>
+              <div class="dis-nivel" style="color:${c.fg}">
+                Nível: ${c.label}
+              </div>
+              <div class="dis-coment">${r.comentarios[r.nivel]}</div>
+            </div>
+            <div class="dis-pts" style="color:${c.fg}">${r.pts} pts</div>
+          </div>`;
+        }).join('')}
+      </div>
+
+    </div>
+  `;
+
+  document.getElementById('resultado').innerHTML = html;
+  document.getElementById('resultado').style.display = 'block';
+  document.getElementById('btnPrint').style.display = 'block';
+
+  // Scroll para resultado
+  document.getElementById('resultado').scrollIntoView({ behavior:'smooth', block:'start' });
+  mostrarStatus('', '');
+}
+
+// ── UTILITÁRIOS ───────────────────────────────────────────────────────────────
+function mostrarStatus(msg, tipo) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.className = 'status-msg';
+  if (tipo === 'ok')   el.classList.add('status-ok');
+  if (tipo === 'warn') el.classList.add('status-warn');
+  if (tipo === 'err')  el.classList.add('status-err');
+}
+</script>
+</body>
+</html>
